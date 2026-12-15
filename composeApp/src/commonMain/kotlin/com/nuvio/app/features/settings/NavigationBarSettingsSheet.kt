@@ -2,6 +2,10 @@ package com.nuvio.app.features.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +45,8 @@ internal fun NavigationBarSettingsSheet(
     onGlowChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val tabs by ThemeSettingsRepository.tabOrder.collectAsStateWithLifecycle()
+    val startup by ThemeSettingsRepository.startupTab.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     val dismiss: () -> Unit = {
@@ -88,6 +94,20 @@ internal fun NavigationBarSettingsSheet(
                             isTablet = isTablet,
                             onCheckedChange = onGlowChanged,
                         )
+                    }
+                }
+            }
+            item {
+                Text("Tab order and startup", modifier = Modifier.padding(20.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            tabs.forEachIndexed { index, tab ->
+                item(key = "lumora-tab-" + tab.name) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                        TextButton(onClick = { ThemeSettingsRepository.setStartupTab(tab) }, modifier = Modifier.weight(1f)) {
+                            Text(tab.name + if (startup == tab) " • Default" else "")
+                        }
+                        TextButton(onClick = { ThemeSettingsRepository.moveTab(tab, -1) }, enabled = index > 0) { Text("↑") }
+                        TextButton(onClick = { ThemeSettingsRepository.moveTab(tab, 1) }, enabled = index < tabs.lastIndex) { Text("↓") }
                     }
                 }
             }

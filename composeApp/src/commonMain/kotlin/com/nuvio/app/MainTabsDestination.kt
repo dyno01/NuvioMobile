@@ -79,7 +79,8 @@ internal fun MainTabsDestination(
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
-        val floatingNavigationItems = listOf(
+        val tabOrder by ThemeSettingsRepository.tabOrder.collectAsStateWithLifecycle()
+        val defaultFloatingItems = listOf(
             FloatingNavigationItem(
                 selected = selectedTab == AppScreenTab.Home,
                 onClick = { onTabSelected(AppScreenTab.Home) },
@@ -115,6 +116,8 @@ internal fun MainTabsDestination(
             ),
         )
 
+        val floatingNavigationItems = tabOrder.map { defaultFloatingItems[it.ordinal] }
+
         Scaffold(
             modifier = Modifier
                 .fillMaxSize()
@@ -124,24 +127,33 @@ internal fun MainTabsDestination(
             bottomBar = {
                 if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting == NavBarStyle.CLASSIC) {
                     NuvioClassicNavigationBar {
+                        tabOrder.forEach { tab ->
+                            when (tab) {
+                                AppScreenTab.Home -> {
                         NavItem(
                             selected = selectedTab == AppScreenTab.Home,
                             onClick = { onTabSelected(AppScreenTab.Home) },
                             icon = Icons.Filled.Home,
                             contentDescription = stringResource(Res.string.compose_nav_home),
                         )
+                                }
+                                AppScreenTab.Search -> {
                         NavItem(
                             selected = selectedTab == AppScreenTab.Search,
                             onClick = { onTabSelected(AppScreenTab.Search) },
                             icon = Res.drawable.sidebar_search,
                             contentDescription = stringResource(Res.string.compose_nav_search),
                         )
+                                }
+                                AppScreenTab.Library -> {
                         NavItem(
                             selected = selectedTab == AppScreenTab.Library,
                             onClick = { onTabSelected(AppScreenTab.Library) },
                             icon = Res.drawable.sidebar_library,
                             contentDescription = stringResource(Res.string.compose_nav_library),
                         )
+                                }
+                                AppScreenTab.Settings -> {
                         NavItem(
                             selected = selectedTab == AppScreenTab.Settings,
                             onClick = { onTabSelected(AppScreenTab.Settings) },
@@ -152,6 +164,9 @@ internal fun MainTabsDestination(
                                 onProfileSelected = onProfileSelected,
                                 onAddProfileRequested = onAddProfileRequested,
                             )
+                        }
+                                }
+                            }
                         }
                     }
                 }

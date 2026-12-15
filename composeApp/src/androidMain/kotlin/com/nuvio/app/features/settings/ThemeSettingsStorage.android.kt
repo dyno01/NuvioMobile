@@ -122,6 +122,11 @@ actual object ThemeSettingsStorage {
         }
     }
 
+    actual fun loadLumoraTabOrder(): String? = preferences?.getString(ProfileScopedKey.of("lumora_tab_order"), null)
+    actual fun saveLumoraTabOrder(value: String) { preferences?.edit()?.putString(ProfileScopedKey.of("lumora_tab_order"), value)?.apply() }
+    actual fun loadLumoraStartupTab(): String? = preferences?.getString(ProfileScopedKey.of("lumora_startup_tab"), null)
+    actual fun saveLumoraStartupTab(value: String) { preferences?.edit()?.putString(ProfileScopedKey.of("lumora_startup_tab"), value)?.apply() }
+
     actual fun loadNavBarStyle(): String? =
         preferences?.getString(ProfileScopedKey.of(NAV_BAR_STYLE_KEY), null)
 

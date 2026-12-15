@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.AppScreenTab
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
@@ -44,6 +45,26 @@ object ThemeSettingsRepository {
     private val _navBarGlowEnabled = MutableStateFlow(true)
     val navBarGlowEnabled: StateFlow<Boolean> = _navBarGlowEnabled.asStateFlow()
 
+    private val _tabOrder = MutableStateFlow(AppScreenTab.entries.toList())
+    val tabOrder = _tabOrder.asStateFlow()
+    private val _startupTab = MutableStateFlow(AppScreenTab.Home)
+    val startupTab = _startupTab.asStateFlow()
+    fun moveTab(tab: AppScreenTab, delta: Int) {
+        ensureLoaded()
+        val list = _tabOrder.value.toMutableList()
+        val from = list.indexOf(tab)
+        val to = from + delta
+        if (from !in list.indices || to !in list.indices) return
+        list.add(to, list.removeAt(from))
+        ThemeSettingsStorage.saveLumoraTabOrder(list.joinToString(",") { it.name })
+        _tabOrder.value = list
+    }
+    fun setStartupTab(tab: AppScreenTab) {
+        ensureLoaded()
+        ThemeSettingsStorage.saveLumoraStartupTab(tab.name)
+        _startupTab.value = tab
+    }
+
     private var hasLoaded = false
     private var observesMembership = false
 
@@ -59,6 +80,8 @@ object ThemeSettingsRepository {
 
     fun clearLocalState() {
         hasLoaded = false
+        _tabOrder.value = AppScreenTab.entries.toList()
+        _startupTab.value = AppScreenTab.Home
         _selectedThemePreference.value = null
         _selectedTheme.value = AppTheme.WHITE
         _customThemePreference.value = CustomThemeColors.Default
@@ -81,6 +104,9 @@ object ThemeSettingsRepository {
 
     private fun loadFromDisk() {
         hasLoaded = true
+        val saved = ThemeSettingsStorage.loadLumoraTabOrder().orEmpty().split(",")
+        _tabOrder.value = (saved.mapNotNull { name -> AppScreenTab.entries.firstOrNull { it.name == name } } + AppScreenTab.entries).distinct()
+        _startupTab.value = AppScreenTab.fromName(ThemeSettingsStorage.loadLumoraStartupTab().orEmpty())
         applyProfileTheme(ProfileRepository.activeProfileId)
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
         val liquidGlassEnabled = ThemeSettingsStorage.loadLiquidGlassNativeTabBarEnabled() ?: false
