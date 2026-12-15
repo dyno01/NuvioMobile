@@ -1,6 +1,7 @@
 package com.nuvio.app.features.search
 
 import co.touchlab.kermit.Logger
+import com.lumora.core.ProviderRouting
 import com.nuvio.app.core.i18n.localizedMediaTypeLabel
 import com.nuvio.app.features.addons.AddonCatalog
 import com.nuvio.app.features.addons.AddonExtraProperty
@@ -80,17 +81,36 @@ object SearchRepository {
         addons: List<ManagedAddon>,
         forceRefresh: Boolean = false,
     ) {
-        val normalizedQuery = query.trim()
+        val rawQuery = query.trim()
+        val parsed = if (rawQuery.startsWith("play ", ignoreCase = true)) {
+            ProviderRouting.parse(rawQuery, addons.mapNotNull { addon ->
+                addon.manifest?.let { manifest ->
+                    ProviderRouting.Provider(addon.manifestUrl, listOf(addon.displayTitle, manifest.name), addon.enabled)
+                }
+            })
+        } else ProviderRouting.Query(rawQuery)
+        if (parsed.ambiguousProvider) {
+            activeJob?.cancel()
+            lastRequestKey = null
+            _uiState.value = SearchUiState(
+                emptyStateReason = SearchEmptyStateReason.RequestFailed,
+                errorMessage = "More than one provider has that name. Rename one in Addons, then retry."
+            )
+            return
+        }
+        val normalizedQuery = parsed.title
         if (normalizedQuery.isBlank()) {
             clear()
             return
         }
 
-        val enabledAddons = addons.enabledAddons()
+        val enabledAddons = addons.enabledAddons().filter {
+            parsed.providerKey == null || it.manifestUrl == parsed.providerKey
+        }
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
-        val serverSearches = ServerCatalog.searchTargets()
+        val serverSearches = if (parsed.providerKey == null) ServerCatalog.searchTargets() else emptyList()
         if (activeAddons.isEmpty() && serverSearches.isEmpty()) {
             activeJob?.cancel()
             lastRequestKey = null
