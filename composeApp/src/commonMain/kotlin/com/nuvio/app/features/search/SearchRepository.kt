@@ -111,6 +111,7 @@ object SearchRepository {
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }
         val serverSearches = if (parsed.providerKey == null) ServerCatalog.searchTargets() else emptyList()
+        // Browse-only live channel catalogs also participate in cross-provider search.
         if (activeAddons.isEmpty() && serverSearches.isEmpty()) {
             activeJob?.cancel()
             lastRequestKey = null
@@ -458,7 +459,7 @@ object SearchRepository {
             addon to manifest
         }.flatMap { (addon, manifest) ->
             manifest.catalogs
-                .filter { catalog -> catalog.supportsSearch() }
+                .filter { catalog -> catalog.supportsSearch() || catalog.supportsChannelBrowse() }
                 .map { catalog ->
                     SearchCatalogRequest(
                         addon = addon,
@@ -500,14 +501,17 @@ object SearchRepository {
             manifestUrl = manifest.transportUrl,
             type = type,
             catalogId = catalogId,
-            search = query,
+            search = query.takeIf { addon.manifest?.catalogs?.firstOrNull { it.id == catalogId && it.type == type }?.supportsSearch() == true },
             forceRefresh = forceRefresh,
         ).withUnreleasedFilter()
         val posterPattern = com.nuvio.app.core.poster.CustomPosterUrlRepository.let {
             it.ensureLoaded()
             it.patternForScreen(com.nuvio.app.core.poster.CustomPosterScreen.SEARCH)
         }
-        val items = page.items.withCustomPosterUrls(posterPattern)
+        val items = page.items.filter { item ->
+            manifest.catalogs.firstOrNull { it.id == catalogId && it.type == type }?.supportsSearch() == true ||
+                ProviderRouting.normalize(item.name).contains(ProviderRouting.normalize(query))
+        }.withCustomPosterUrls(posterPattern)
         require(items.isNotEmpty()) {
             getString(Res.string.search_error_no_results_for_catalog, catalogName)
         }
@@ -679,6 +683,9 @@ private data class SearchCatalogRequest(
 private fun AddonCatalog.supportsSearch(): Boolean =
     extra.any { property -> property.name == "search" } &&
         extra.none { property -> property.isRequired && property.name != "search" }
+
+private fun AddonCatalog.supportsChannelBrowse(): Boolean =
+    type.equals("channel", ignoreCase = true) && extra.none { it.isRequired }
 
 private fun AddonCatalog.supportsDiscover(): Boolean {
     if (extra.any { property -> property.name == "search" && property.isRequired }) {
