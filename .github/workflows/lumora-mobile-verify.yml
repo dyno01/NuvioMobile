@@ -1,0 +1,39 @@
+name: Lumora Mobile verification
+on:
+  push:
+    branches: ['lumora/mobile']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lumora-mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build native mobile app
+        run: bash gradlew :androidApp:assembleFullDebug --stacktrace --console=plain --max-workers=2
+      - name: Prepare direct APK
+        run: |
+          mapfile -t apks < <(find androidApp/build/outputs/apk/full/debug -maxdepth 1 -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          cp "${apks[0]}" lumora-mobile-debug.apk
+          ls -lh lumora-mobile-debug.apk
+      - name: Upload direct APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: lumora-mobile-debug.apk
+          archive: false
+          if-no-files-found: error
+      - name: Android host tests
+        run: bash gradlew :composeApp:testAndroidHostTest -PNUVIO_ANDROID_DISTRIBUTION=full --stacktrace --console=plain --max-workers=2
