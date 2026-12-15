@@ -15,6 +15,8 @@ internal expect object ThemeSettingsStorage {
     fun loadSelectedAppLanguage(): String?
     fun saveSelectedAppLanguage(languageCode: String)
     fun applySelectedAppLanguage(languageCode: String)
+    fun loadLumoraPlaybackPreferences(): String?
+    fun saveLumoraPlaybackPreferences(value: String)
     fun loadLumoraTabOrder(): String?
     fun saveLumoraTabOrder(value: String)
     fun loadLumoraStartupTab(): String?

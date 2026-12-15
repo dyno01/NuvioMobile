@@ -115,6 +115,8 @@ actual object ThemeSettingsStorage {
         NSUserDefaults.standardUserDefaults.synchronize()
     }
 
+    actual fun loadLumoraPlaybackPreferences(): String? = NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of("lumora_playback_preferences"))
+    actual fun saveLumoraPlaybackPreferences(value: String) { NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of("lumora_playback_preferences")) }
     actual fun loadLumoraTabOrder(): String? = NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of("lumora_tab_order"))
     actual fun saveLumoraTabOrder(value: String) { NSUserDefaults.standardUserDefaults.setObject(value, forKey = ProfileScopedKey.of("lumora_tab_order")) }
     actual fun loadLumoraStartupTab(): String? = NSUserDefaults.standardUserDefaults.stringForKey(ProfileScopedKey.of("lumora_startup_tab"))

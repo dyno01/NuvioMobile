@@ -973,6 +973,8 @@ private fun StreamActionsSheet(
     onOpen: (StreamItem, openExternally: Boolean) -> Unit,
 ) {
     if (stream == null) return
+    val serverLabel = stream.name?.takeIf { it.isNotBlank() }
+    var preferred by remember(stream.addonId, serverLabel) { mutableStateOf(serverLabel != null && com.nuvio.app.features.settings.LumoraPlaybackPreferences.read().preferredServers[stream.addonId] == serverLabel) }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val coroutineScope = rememberCoroutineScope()
@@ -1018,6 +1020,16 @@ private fun StreamActionsSheet(
             }
 
             NuvioBottomSheetDivider()
+            if (serverLabel != null) {
+                NuvioBottomSheetActionRow(
+                    title = if (preferred) "Remove preferred server" else "Prefer this server",
+                    onClick = {
+                        val next = com.nuvio.app.features.settings.LumoraPlaybackPreferences.read().toggleServer(stream.addonId, serverLabel)
+                        com.nuvio.app.features.settings.LumoraPlaybackPreferences.write(next)
+                        preferred = next.preferredServers[stream.addonId] == serverLabel
+                    },
+                )
+            }
             NuvioBottomSheetActionRow(
                 icon = Icons.Rounded.ContentCopy,
                 title = stringResource(Res.string.streams_copy_link),

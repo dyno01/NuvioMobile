@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.nuvio.app.features.settings.LumoraPlaybackPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -532,6 +534,7 @@ private fun InstalledAddonCard(
     compact: Boolean = false,
 ) {
     val manifest = addon.manifest
+    var pinned by remember(addon.manifestUrl) { mutableStateOf(addon.manifestUrl in LumoraPlaybackPreferences.read().pinnedProviders) }
 
     NuvioSurfaceCard(modifier = modifier) {
         Row(
@@ -603,6 +606,12 @@ private fun InstalledAddonCard(
                 onClick = onDeleteClick,
             )
         }
+
+        TextButton(onClick = {
+            val next = LumoraPlaybackPreferences.read().toggleProvider(addon.manifestUrl)
+            LumoraPlaybackPreferences.write(next)
+            pinned = addon.manifestUrl in next.pinnedProviders
+        }) { Text(if (pinned) "Unpin provider" else "Pin provider") }
 
         if (!compact) {
             Spacer(modifier = Modifier.height(12.dp))

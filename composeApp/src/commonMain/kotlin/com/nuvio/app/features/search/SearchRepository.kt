@@ -104,9 +104,10 @@ object SearchRepository {
             return
         }
 
+        val pins = com.nuvio.app.features.settings.LumoraPlaybackPreferences.read().pinnedProviders
         val enabledAddons = addons.enabledAddons().filter {
             parsed.providerKey == null || it.manifestUrl == parsed.providerKey
-        }
+        }.sortedBy { if (it.manifestUrl in pins) 0 else 1 }
         val hasPendingAddonManifests = enabledAddons.hasPendingEnabledManifests()
         val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
         val activeAddons = enabledAddons.filter { it.manifest != null }

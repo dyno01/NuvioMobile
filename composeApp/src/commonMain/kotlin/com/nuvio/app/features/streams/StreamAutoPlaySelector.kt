@@ -189,11 +189,15 @@ object StreamAutoPlaySelector {
                 .filterNot { it == preferredStream }
                 .forEach(::add)
         }
-        val selected = readyStreams.firstOrNull()
+        val prefs = com.nuvio.app.features.settings.LumoraPlaybackPreferences.read()
+        val rankedReadyStreams = readyStreams.sortedBy { stream ->
+            if (stream == preferredStream) -1 else com.nuvio.app.features.settings.LumoraPlaybackPreferences.rank(stream, prefs)
+        }
+        val selected = rankedReadyStreams.firstOrNull()
         if (selected != null) {
             return StreamAutoPlayEvaluation(
                 stream = selected,
-                readyStreams = readyStreams,
+                readyStreams = rankedReadyStreams,
             )
         }
 
